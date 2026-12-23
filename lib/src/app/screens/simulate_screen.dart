@@ -57,106 +57,111 @@ class _SimulateScreenState extends ConsumerState<SimulateScreen> {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          _Card(
-            title: 'Simulate "I\'m in zone X today"',
-            description:
-                'Sets a high-confidence live-location signal. Only today\'s '
-                'reminder switches to this zone; other days keep their home or '
-                'destination zone. If the reminder time has already passed '
-                'there today, today\'s reminder is dropped instead.',
-            current: locationSource.zone == null
-                ? 'No live signal'
-                : 'Live zone: ${locationSource.zone}',
-            content: _ZonePicker(
-              value: _location,
-              onChanged: (v) => setState(() => _location = v),
-            ),
-            actions: [
-              FilledButton(
-                onPressed: () {
-                  locationSource.zone = _location;
-                  _reschedule(
-                    RescheduleTrigger.locationChanged,
-                    'Live location set to $_location',
-                  );
-                },
-                child: const Text('Apply'),
+      // The sides only: clear of the camera cutout in landscape.
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            _Card(
+              title: 'Simulate "I\'m in zone X today"',
+              description:
+                  'Sets a high-confidence live-location signal. Only today\'s '
+                  'reminder switches to this zone; other days keep their home or '
+                  'destination zone. If the reminder time has already passed '
+                  'there today, today\'s reminder is dropped instead.',
+              current: locationSource.zone == null
+                  ? 'No live signal'
+                  : 'Live zone: ${locationSource.zone}',
+              content: _ZonePicker(
+                value: _location,
+                onChanged: (v) => setState(() => _location = v),
               ),
-              OutlinedButton(
-                onPressed: () {
-                  locationSource.zone = null;
-                  _reschedule(
-                    RescheduleTrigger.locationChanged,
-                    'Live location cleared',
-                  );
-                },
-                child: const Text('Clear'),
-              ),
-            ],
-          ),
-          _Card(
-            title: 'Simulate a device timezone change',
-            description:
-                'Overrides the zone the resolver\'s device tier reports and '
-                're-runs the scheduler — as if the phone switched zones. The '
-                'run is skipped if another reschedule ran in the last 5 s. The '
-                'schedule deliberately stays put: home and destination days '
-                'keep their trip zones, and only a high-confidence '
-                'live-location signal can override today. The device tier is '
-                'the resolver\'s fallback for when a trip\'s own zones can\'t '
-                'resolve.',
-            current: deviceSource.overrideIana == null
-                ? 'Using real device zone'
-                : 'Override: ${deviceSource.overrideIana}',
-            content: _ZonePicker(
-              value: _device,
-              onChanged: (v) => setState(() => _device = v),
-            ),
-            actions: [
-              FilledButton(
-                onPressed: () {
-                  deviceSource.overrideIana = _device;
-                  _reschedule(
-                    RescheduleTrigger.timezoneChanged,
-                    'Device zone overridden to $_device',
-                  );
-                },
-                child: const Text('Apply'),
-              ),
-              OutlinedButton(
-                onPressed: () {
-                  deviceSource.overrideIana = null;
-                  _reschedule(
-                    RescheduleTrigger.timezoneChanged,
-                    'Device zone reset',
-                  );
-                },
-                child: const Text('Reset'),
-              ),
-            ],
-          ),
-          _Card(
-            title: 'Force a DST-transition reschedule',
-            description:
-                'Re-runs the scheduler with the dstTransition trigger. The DST '
-                'gap/overlap math itself is verified by the unit tests — a '
-                'simulator can\'t move the device clock across a real boundary, '
-                'which is exactly why that seam exists.',
-            content: const SizedBox.shrink(),
-            actions: [
-              FilledButton(
-                onPressed: () => _reschedule(
-                  RescheduleTrigger.dstTransition,
-                  'Rescheduled (dstTransition)',
+              actions: [
+                FilledButton(
+                  onPressed: () {
+                    locationSource.zone = _location;
+                    _reschedule(
+                      RescheduleTrigger.locationChanged,
+                      'Live location set to $_location',
+                    );
+                  },
+                  child: const Text('Apply'),
                 ),
-                child: const Text('Reschedule'),
+                OutlinedButton(
+                  onPressed: () {
+                    locationSource.zone = null;
+                    _reschedule(
+                      RescheduleTrigger.locationChanged,
+                      'Live location cleared',
+                    );
+                  },
+                  child: const Text('Clear'),
+                ),
+              ],
+            ),
+            _Card(
+              title: 'Simulate a device timezone change',
+              description:
+                  'Overrides the zone the resolver\'s device tier reports and '
+                  're-runs the scheduler — as if the phone switched zones. The '
+                  'run is skipped if another reschedule ran in the last 5 s. The '
+                  'schedule deliberately stays put: home and destination days '
+                  'keep their trip zones, and only a high-confidence '
+                  'live-location signal can override today. The device tier is '
+                  'the resolver\'s fallback for when a trip\'s own zones can\'t '
+                  'resolve.',
+              current: deviceSource.overrideIana == null
+                  ? 'Using real device zone'
+                  : 'Override: ${deviceSource.overrideIana}',
+              content: _ZonePicker(
+                value: _device,
+                onChanged: (v) => setState(() => _device = v),
               ),
-            ],
-          ),
-        ],
+              actions: [
+                FilledButton(
+                  onPressed: () {
+                    deviceSource.overrideIana = _device;
+                    _reschedule(
+                      RescheduleTrigger.timezoneChanged,
+                      'Device zone overridden to $_device',
+                    );
+                  },
+                  child: const Text('Apply'),
+                ),
+                OutlinedButton(
+                  onPressed: () {
+                    deviceSource.overrideIana = null;
+                    _reschedule(
+                      RescheduleTrigger.timezoneChanged,
+                      'Device zone reset',
+                    );
+                  },
+                  child: const Text('Reset'),
+                ),
+              ],
+            ),
+            _Card(
+              title: 'Force a DST-transition reschedule',
+              description:
+                  'Re-runs the scheduler with the dstTransition trigger. The DST '
+                  'gap/overlap math itself is verified by the unit tests — a '
+                  'simulator can\'t move the device clock across a real boundary, '
+                  'which is exactly why that seam exists.',
+              content: const SizedBox.shrink(),
+              actions: [
+                FilledButton(
+                  onPressed: () => _reschedule(
+                    RescheduleTrigger.dstTransition,
+                    'Rescheduled (dstTransition)',
+                  ),
+                  child: const Text('Reschedule'),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

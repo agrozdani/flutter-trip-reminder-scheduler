@@ -41,11 +41,10 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
   }
 
   // While a save is in flight, Back is held and the form takes no taps. The
-  // save pops this route itself when it finishes. A Back that started closing
-  // the form first would turn that into a pop of the home shell underneath,
-  // and would dispose the form before it could say how the save went. A
-  // picker opened over the form would take that pop instead, leaving the form
-  // open with Back held for good.
+  // save closes this route itself when it finishes. A Back that closed the form
+  // first would dispose it before it could say how the save went, and a picker
+  // opened over the form would be closed under the user. Neither holds for a
+  // finger already down when Save is pressed, so [_save] allows for both.
   @override
   Widget build(BuildContext context) => PopScope(
     canPop: !_saving,
@@ -58,84 +57,97 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Add trip')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          // Both pickers take the form's width and shorten a name that
-          // doesn't fit, rather than sizing to the longest name and
-          // overflowing a narrow screen.
-          _Label('Home zone'),
-          DropdownButtonFormField<String>(
-            initialValue: _homeIana,
-            isExpanded: true,
-            items: [
-              for (final z in kCommonZones)
-                DropdownMenuItem(
-                  value: z,
-                  child: Text(z, maxLines: 1, overflow: TextOverflow.ellipsis),
-                ),
-            ],
-            onChanged: (v) => setState(() => _homeIana = v ?? _homeIana),
-          ),
-          const SizedBox(height: 16),
-          _Label('Destination country'),
-          DropdownButtonFormField<String>(
-            initialValue: _country,
-            isExpanded: true,
-            items: [
-              for (final c in countries)
-                DropdownMenuItem(
-                  value: c,
-                  child: Text(c, maxLines: 1, overflow: TextOverflow.ellipsis),
-                ),
-            ],
-            onChanged: (v) => setState(() => _country = v),
-          ),
-          const SizedBox(height: 8),
-          _DateRow(
-            label: 'Start date',
-            value: _start,
-            onPick: (d) => setState(() {
-              _start = d;
-              if (_end.isBefore(_start)) _end = _start;
-            }),
-          ),
-          _DateRow(
-            label: 'End date',
-            value: _end,
-            onPick: (d) =>
-                setState(() => _end = d.isBefore(_start) ? _start : d),
-          ),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Daily reminder time'),
-            trailing: Text(_reminder.format(context)),
-            onTap: () async {
-              final picked = await showTimePicker(
-                context: context,
-                initialTime: _reminder,
-              );
-              if (picked != null) setState(() => _reminder = picked);
-            },
-          ),
-          const SizedBox(height: 8),
-          _Stepper(
-            label: 'Pre-trip buffer days (home zone)',
-            value: _preBuffer,
-            onChanged: (v) => setState(() => _preBuffer = v),
-          ),
-          _Stepper(
-            label: 'Post-trip buffer days (home zone)',
-            value: _postBuffer,
-            onChanged: (v) => setState(() => _postBuffer = v),
-          ),
-          const SizedBox(height: 24),
-          FilledButton.icon(
-            icon: const Icon(Icons.save),
-            label: const Text('Save & schedule'),
-            onPressed: _saving ? null : _save,
-          ),
-        ],
+      // The sides only: clear of the camera cutout in landscape.
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            // Both pickers take the form's width and shorten a name that
+            // doesn't fit, rather than sizing to the longest name and
+            // overflowing a narrow screen.
+            _Label('Home zone'),
+            DropdownButtonFormField<String>(
+              initialValue: _homeIana,
+              isExpanded: true,
+              items: [
+                for (final z in kCommonZones)
+                  DropdownMenuItem(
+                    value: z,
+                    child: Text(
+                      z,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+              ],
+              onChanged: (v) => setState(() => _homeIana = v ?? _homeIana),
+            ),
+            const SizedBox(height: 16),
+            _Label('Destination country'),
+            DropdownButtonFormField<String>(
+              initialValue: _country,
+              isExpanded: true,
+              items: [
+                for (final c in countries)
+                  DropdownMenuItem(
+                    value: c,
+                    child: Text(
+                      c,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+              ],
+              onChanged: (v) => setState(() => _country = v),
+            ),
+            const SizedBox(height: 8),
+            _DateRow(
+              label: 'Start date',
+              value: _start,
+              onPick: (d) => setState(() {
+                _start = d;
+                if (_end.isBefore(_start)) _end = _start;
+              }),
+            ),
+            _DateRow(
+              label: 'End date',
+              value: _end,
+              onPick: (d) =>
+                  setState(() => _end = d.isBefore(_start) ? _start : d),
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Daily reminder time'),
+              trailing: Text(_reminder.format(context)),
+              onTap: () async {
+                final picked = await showTimePicker(
+                  context: context,
+                  initialTime: _reminder,
+                );
+                if (picked != null) setState(() => _reminder = picked);
+              },
+            ),
+            const SizedBox(height: 8),
+            _Stepper(
+              label: 'Pre-trip buffer days (home zone)',
+              value: _preBuffer,
+              onChanged: (v) => setState(() => _preBuffer = v),
+            ),
+            _Stepper(
+              label: 'Post-trip buffer days (home zone)',
+              value: _postBuffer,
+              onChanged: (v) => setState(() => _postBuffer = v),
+            ),
+            const SizedBox(height: 24),
+            FilledButton.icon(
+              icon: const Icon(Icons.save),
+              label: const Text('Save & schedule'),
+              onPressed: _saving ? null : _save,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -175,7 +187,15 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
       message = 'Trip saved, but its reminders could not be scheduled';
     }
     if (!mounted) return;
-    Navigator.of(context).pop();
+    // Close the form, not just whatever is on top. A bare pop would close a
+    // picker over the form instead, leaving the form open with Back held for
+    // good, or the home shell if the form is already closing.
+    final form = ModalRoute.of(context)!;
+    if (form.isActive) {
+      Navigator.of(context)
+        ..popUntil((route) => route == form)
+        ..pop();
+    }
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
   }

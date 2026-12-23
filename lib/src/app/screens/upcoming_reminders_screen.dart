@@ -32,32 +32,37 @@ class UpcomingRemindersScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: async.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Error: $e')),
-        data: (registry) {
-          final reminders = registry.sortedByFireTime;
-          if (reminders.isEmpty) {
-            return const _Empty();
-          }
-          return Column(
-            children: [
-              _Header(
-                count: registry.count,
-                lastZone: registry.lastZoneId,
-                lastAt: registry.lastScheduleAtUtc,
-              ),
-              const Divider(height: 1),
-              Expanded(
-                child: ListView.separated(
-                  itemCount: reminders.length,
-                  itemBuilder: (_, i) => _ReminderTile(reminders[i]),
-                  separatorBuilder: (_, _) => const Divider(height: 1),
+      // The sides only: clear of the camera cutout in landscape.
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: async.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (e, _) => Center(child: Text('Error: $e')),
+          data: (registry) {
+            final reminders = registry.sortedByFireTime;
+            if (reminders.isEmpty) {
+              return const _Empty();
+            }
+            return Column(
+              children: [
+                _Header(
+                  count: registry.count,
+                  lastZone: registry.lastZoneId,
+                  lastAt: registry.lastScheduleAtUtc,
                 ),
-              ),
-            ],
-          );
-        },
+                const Divider(height: 1),
+                Expanded(
+                  child: ListView.separated(
+                    itemCount: reminders.length,
+                    itemBuilder: (_, i) => _ReminderTile(reminders[i]),
+                    separatorBuilder: (_, _) => const Divider(height: 1),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
