@@ -57,84 +57,97 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Add trip')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          // Both pickers take the form's width and shorten a name that
-          // doesn't fit, rather than sizing to the longest name and
-          // overflowing a narrow screen.
-          _Label('Home zone'),
-          DropdownButtonFormField<String>(
-            initialValue: _homeIana,
-            isExpanded: true,
-            items: [
-              for (final z in kCommonZones)
-                DropdownMenuItem(
-                  value: z,
-                  child: Text(z, maxLines: 1, overflow: TextOverflow.ellipsis),
-                ),
-            ],
-            onChanged: (v) => setState(() => _homeIana = v ?? _homeIana),
-          ),
-          const SizedBox(height: 16),
-          _Label('Destination country'),
-          DropdownButtonFormField<String>(
-            initialValue: _country,
-            isExpanded: true,
-            items: [
-              for (final c in countries)
-                DropdownMenuItem(
-                  value: c,
-                  child: Text(c, maxLines: 1, overflow: TextOverflow.ellipsis),
-                ),
-            ],
-            onChanged: (v) => setState(() => _country = v),
-          ),
-          const SizedBox(height: 8),
-          _DateRow(
-            label: 'Start date',
-            value: _start,
-            onPick: (d) => setState(() {
-              _start = d;
-              if (_end.isBefore(_start)) _end = _start;
-            }),
-          ),
-          _DateRow(
-            label: 'End date',
-            value: _end,
-            onPick: (d) =>
-                setState(() => _end = d.isBefore(_start) ? _start : d),
-          ),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Daily reminder time'),
-            trailing: Text(_reminder.format(context)),
-            onTap: () async {
-              final picked = await showTimePicker(
-                context: context,
-                initialTime: _reminder,
-              );
-              if (picked != null) setState(() => _reminder = picked);
-            },
-          ),
-          const SizedBox(height: 8),
-          _Stepper(
-            label: 'Pre-trip buffer days (home zone)',
-            value: _preBuffer,
-            onChanged: (v) => setState(() => _preBuffer = v),
-          ),
-          _Stepper(
-            label: 'Post-trip buffer days (home zone)',
-            value: _postBuffer,
-            onChanged: (v) => setState(() => _postBuffer = v),
-          ),
-          const SizedBox(height: 24),
-          FilledButton.icon(
-            icon: const Icon(Icons.save),
-            label: const Text('Save & schedule'),
-            onPressed: _saving ? null : _save,
-          ),
-        ],
+      // The sides only: clear of the camera cutout in landscape.
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            // Both pickers take the form's width and shorten a name that
+            // doesn't fit, rather than sizing to the longest name and
+            // overflowing a narrow screen.
+            _Label('Home zone'),
+            DropdownButtonFormField<String>(
+              initialValue: _homeIana,
+              isExpanded: true,
+              items: [
+                for (final z in kCommonZones)
+                  DropdownMenuItem(
+                    value: z,
+                    child: Text(
+                      z,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+              ],
+              onChanged: (v) => setState(() => _homeIana = v ?? _homeIana),
+            ),
+            const SizedBox(height: 16),
+            _Label('Destination country'),
+            DropdownButtonFormField<String>(
+              initialValue: _country,
+              isExpanded: true,
+              items: [
+                for (final c in countries)
+                  DropdownMenuItem(
+                    value: c,
+                    child: Text(
+                      c,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+              ],
+              onChanged: (v) => setState(() => _country = v),
+            ),
+            const SizedBox(height: 8),
+            _DateRow(
+              label: 'Start date',
+              value: _start,
+              onPick: (d) => setState(() {
+                _start = d;
+                if (_end.isBefore(_start)) _end = _start;
+              }),
+            ),
+            _DateRow(
+              label: 'End date',
+              value: _end,
+              onPick: (d) =>
+                  setState(() => _end = d.isBefore(_start) ? _start : d),
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Daily reminder time'),
+              trailing: Text(_reminder.format(context)),
+              onTap: () async {
+                final picked = await showTimePicker(
+                  context: context,
+                  initialTime: _reminder,
+                );
+                if (picked != null) setState(() => _reminder = picked);
+              },
+            ),
+            const SizedBox(height: 8),
+            _Stepper(
+              label: 'Pre-trip buffer days (home zone)',
+              value: _preBuffer,
+              onChanged: (v) => setState(() => _preBuffer = v),
+            ),
+            _Stepper(
+              label: 'Post-trip buffer days (home zone)',
+              value: _postBuffer,
+              onChanged: (v) => setState(() => _postBuffer = v),
+            ),
+            const SizedBox(height: 24),
+            FilledButton.icon(
+              icon: const Icon(Icons.save),
+              label: const Text('Save & schedule'),
+              onPressed: _saving ? null : _save,
+            ),
+          ],
+        ),
       ),
     );
   }

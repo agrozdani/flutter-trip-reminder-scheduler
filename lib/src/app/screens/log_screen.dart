@@ -46,52 +46,59 @@ class _LogScreenState extends ConsumerState<LogScreen> {
           ),
         ],
       ),
-      body: StreamBuilder<void>(
-        stream: buffer.changes,
-        builder: (context, _) {
-          final shown = [
-            for (final r in buffer.records.reversed)
-              if (r.level.atLeast(_minLevel)) r,
-          ];
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  children: [
-                    for (final level in LogLevel.values)
-                      ChoiceChip(
-                        label: Text(level.name),
-                        selected: level == _minLevel,
-                        onSelected: (_) => setState(() => _minLevel = level),
-                      ),
-                  ],
-                ),
-              ),
-              if (buffer.dropped > 0)
+      // The sides only: clear of the camera cutout in landscape.
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: StreamBuilder<void>(
+          stream: buffer.changes,
+          builder: (context, _) {
+            final shown = [
+              for (final r in buffer.records.reversed)
+                if (r.level.atLeast(_minLevel)) r,
+            ];
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                  child: Text(
-                    '${buffer.dropped} older entries dropped',
-                    style: Theme.of(context).textTheme.bodySmall,
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      for (final level in LogLevel.values)
+                        ChoiceChip(
+                          label: Text(level.name),
+                          selected: level == _minLevel,
+                          onSelected: (_) => setState(() => _minLevel = level),
+                        ),
+                    ],
                   ),
                 ),
-              const Divider(height: 1),
-              Expanded(
-                child: shown.isEmpty
-                    ? const Center(child: Text('Nothing logged at this level'))
-                    : ListView.separated(
-                        itemCount: shown.length,
-                        itemBuilder: (_, i) => _RecordTile(shown[i]),
-                        separatorBuilder: (_, _) => const Divider(height: 1),
-                      ),
-              ),
-            ],
-          );
-        },
+                if (buffer.dropped > 0)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    child: Text(
+                      '${buffer.dropped} older entries dropped',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
+                const Divider(height: 1),
+                Expanded(
+                  child: shown.isEmpty
+                      ? const Center(
+                          child: Text('Nothing logged at this level'),
+                        )
+                      : ListView.separated(
+                          itemCount: shown.length,
+                          itemBuilder: (_, i) => _RecordTile(shown[i]),
+                          separatorBuilder: (_, _) => const Divider(height: 1),
+                        ),
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
