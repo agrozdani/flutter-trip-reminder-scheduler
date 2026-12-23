@@ -2,7 +2,7 @@
 
 ![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter&logoColor=white)
 ![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20iOS-555)
-![Tests](https://img.shields.io/badge/tests-98%20passing-3DA639)
+![Tests](https://img.shields.io/badge/tests-100%20passing-3DA639)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
 A reference implementation of **timezone-aware local notification scheduling** for
@@ -361,11 +361,12 @@ untouched. These tests are the actual proof of correctness — see
   reports zero pending) and forces a full resync. Where the OS can't report a loss at
   all (see [Platform realities](#platform-realities)), the first run of each process
   resyncs unasked.
-- **Believing the simulator.** An iOS simulator / Android emulator **cannot change the
-  device clock or timezone**, so you cannot reproduce a real DST crossing by hand. That
-  is exactly why the DST math is a pure function with unit tests, and why the app has a
-  "simulate device timezone change" control that drives the injected source instead of
-  the real clock.
+- **Believing the simulator.** An iOS simulator **cannot change the device clock or
+  timezone** (it has no setting for either), so you cannot reproduce a real DST crossing
+  on it by hand. An Android emulator can (`adb shell cmd alarm set-timezone Asia/Tokyo`),
+  but one crossing tried by hand says little about the next. That is exactly why the DST
+  math is a pure function with unit tests, and why the app has a "simulate device timezone
+  change" control that drives the injected source instead of the real clock.
 
 ## Platform realities
 
@@ -526,7 +527,7 @@ Ordered from the most approachable to the most involved.
 flutter test
 ```
 
-The 98 tests need no device, radio, or network — fakes are injected through the ports,
+The 100 tests need no device, radio, or network — fakes are injected through the ports,
 platform channels are mocked, and scheduling time is controlled with `package:clock` /
 `fakeAsync`.
 
@@ -566,9 +567,10 @@ platform channels are mocked, and scheduling time is controlled with `package:cl
   *Save* adds the trip once and returns to the home shell; a failed reschedule still
   closes the form, and says the reminders weren't scheduled; *Back* is held while a
   save is in flight, so it can't pop the home shell or lose that message, and nothing
-  can be opened over the form to take the save's own pop; its zone pickers fit a
-  320 dp screen with text at 200%; a trip added over unreadable stored trips is not
-  saved.
+  can be opened over the form while it saves; a finger already down when *Save* is
+  pressed can still open a picker or go *Back*, and the save then closes the form all
+  the same, never the home shell; its zone pickers fit a 320 dp screen with text at
+  200%; a trip added over unreadable stored trips is not saved.
 - [`trips_controller_test.dart`](test/trips_controller_test.dart) — a trip added
   before the stored trips have loaded is appended to them, not saved over them; two
   deletes close together both stick; stored trips that can't be read are reported,
@@ -652,6 +654,7 @@ MIT — see [LICENSE](LICENSE). Uses the open-source
 [`flutter_local_notifications`](https://pub.dev/packages/flutter_local_notifications),
 [`flutter_timezone`](https://pub.dev/packages/flutter_timezone),
 [`flutter_riverpod`](https://pub.dev/packages/flutter_riverpod),
+[`material_ui`](https://pub.dev/packages/material_ui),
 [`shared_preferences`](https://pub.dev/packages/shared_preferences), and
 [`clock`](https://pub.dev/packages/clock) packages, fetched as dependencies rather than
 vendored here.
