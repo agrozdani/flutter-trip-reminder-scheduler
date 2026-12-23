@@ -41,11 +41,10 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
   }
 
   // While a save is in flight, Back is held and the form takes no taps. The
-  // save pops this route itself when it finishes. A Back that started closing
-  // the form first would turn that into a pop of the home shell underneath,
-  // and would dispose the form before it could say how the save went. A
-  // picker opened over the form would take that pop instead, leaving the form
-  // open with Back held for good.
+  // save closes this route itself when it finishes. A Back that closed the form
+  // first would dispose it before it could say how the save went, and a picker
+  // opened over the form would be closed under the user. Neither holds for a
+  // finger already down when Save is pressed, so [_save] allows for both.
   @override
   Widget build(BuildContext context) => PopScope(
     canPop: !_saving,
@@ -175,7 +174,15 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
       message = 'Trip saved, but its reminders could not be scheduled';
     }
     if (!mounted) return;
-    Navigator.of(context).pop();
+    // Close the form, not just whatever is on top. A bare pop would close a
+    // picker over the form instead, leaving the form open with Back held for
+    // good, or the home shell if the form is already closing.
+    final form = ModalRoute.of(context)!;
+    if (form.isActive) {
+      Navigator.of(context)
+        ..popUntil((route) => route == form)
+        ..pop();
+    }
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
   }

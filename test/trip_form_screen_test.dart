@@ -185,6 +185,57 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets(
+    'a picker opened by a finger already down does not trap the form',
+    (tester) async {
+      final prefs = await pumpForm(tester, FakeNotificationGateway());
+
+      // The form stops taking taps once Save is pressed, but a finger that was
+      // already on the row still completes its tap when it lifts.
+      final held = await tester.startGesture(
+        tester.getCenter(find.text('Start date')),
+      );
+      await tester.tap(find.text('Save & schedule'));
+      await tester.pump(const Duration(milliseconds: 50));
+      await held.up();
+      await tester.pump();
+      expect(find.byType(DatePickerDialog), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(find.byType(DatePickerDialog), findsNothing);
+      expect(find.byType(TripFormScreen), findsNothing);
+      expect(find.byType(HomeShell), findsOneWidget);
+      expect(await PrefsTripStore(prefs).load(), hasLength(1));
+
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets('Back lifted in the same frame as Save keeps the home shell', (
+    tester,
+  ) async {
+    final prefs = await pumpForm(tester, FakeNotificationGateway());
+
+    // No frame between the two, so Back isn't held yet and closes the form.
+    // The save must not then pop the home shell underneath it.
+    final held = await tester.startGesture(
+      tester.getCenter(find.byType(BackButton)),
+    );
+    await tester.tap(find.text('Save & schedule'));
+    await held.up();
+    // Frame by frame, so the save finishes while the form is still closing.
+    for (var i = 0; i < 60; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await tester.pumpAndSettle();
+    expect(find.byType(TripFormScreen), findsNothing);
+    expect(find.byType(HomeShell), findsOneWidget);
+    expect(await PrefsTripStore(prefs).load(), hasLength(1));
+
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('the zone pickers fit a narrow screen with large text', (
     tester,
   ) async {
