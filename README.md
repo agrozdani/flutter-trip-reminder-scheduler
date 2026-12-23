@@ -2,7 +2,7 @@
 
 ![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter&logoColor=white)
 ![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20iOS-555)
-![Tests](https://img.shields.io/badge/tests-97%20passing-3DA639)
+![Tests](https://img.shields.io/badge/tests-98%20passing-3DA639)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
 A reference implementation of **timezone-aware local notification scheduling** for
@@ -375,6 +375,7 @@ untouched. These tests are the actual proof of correctness — see
 | **Android 12+ gates exact alarms.** | The manifest declares `SCHEDULE_EXACT_ALARM` (≤ API 32) and `USE_EXACT_ALARM` (33+); the bootstrap requests the permission, and scheduling uses `AndroidScheduleMode.exactAllowWhileIdle` ([`flutter_notification_gateway.dart`](lib/src/platform/flutter_notification_gateway.dart)). Google Play restricts `USE_EXACT_ALARM` — see [Adapting it for your own app](#adapting-it-for-your-own-app). |
 | **Android clears scheduled alarms on reboot.** | `RECEIVE_BOOT_COMPLETED` + the plugin's boot receiver re-arm them from the plugin's own saved copy. Independently, [`launch_recovery.dart`](lib/src/core/launch_recovery.dart) resyncs whenever the registry still expects future reminders but the OS reports none pending. |
 | **Android's pending list is the plugin's record, not the OS's.** | iOS reports what the notification center actually holds; on Android the plugin answers from that same saved copy, since `AlarmManager` can't be queried. So the OS-cleared check only sees a loss the plugin knows about. A force-stop clears the alarms and leaves the copy intact: Android 15+ re-sends `BOOT_COMPLETED` when the app is next opened and the boot receiver re-arms them, but on Android 14 and older nothing does. So the first reschedule of every process hands the whole desired set back to the OS rather than only the diff, and every launch runs one ([`reminder_scheduler.dart`](lib/src/app/reminder_scheduler.dart)). Ids are deterministic, so that overwrites what survived instead of duplicating it. |
+| **iOS takes no reminders without permission, and the plugin doesn't say so.** | The plugin ignores iOS's "not authorized" error, so the gateway checks the permission itself and fails the run. The app then says the reminders weren't scheduled, and the first resume after notifications are allowed schedules them ([`flutter_notification_gateway.dart`](lib/src/platform/flutter_notification_gateway.dart)). |
 | **Cancelling also dismisses.** | The plugin's `cancel` removes a delivered notification as well as a pending one, so reconciliation never cancels a reminder whose instant has passed; it just drops it from the registry. |
 | **`flutter_local_notifications` uses `java.time`.** | Core-library desugaring is enabled in [`android/app/build.gradle.kts`](android/app/build.gradle.kts), without which the Android build fails. |
 | **Apps sit idle for days, across DST.** | Launch recovery distinguishes cold start (≥ 6 h), periodic replenish (≥ 20 days), and a DST shift (stored zone's offset differs now). |
@@ -525,7 +526,7 @@ Ordered from the most approachable to the most involved.
 flutter test
 ```
 
-The 97 tests need no device, radio, or network — fakes are injected through the ports,
+The 98 tests need no device, radio, or network — fakes are injected through the ports,
 platform channels are mocked, and scheduling time is controlled with `package:clock` /
 `fakeAsync`.
 
@@ -559,7 +560,8 @@ platform channels are mocked, and scheduling time is controlled with `package:cl
 - [`notification_gateway_test.dart`](test/notification_gateway_test.dart) — the gateway
   hands the plugin a UTC wall time, so the platform can't re-resolve a fall-back
   reminder to the other occurrence; a reminder that comes due mid-run is scheduled two
-  seconds out instead of aborting the run, and logs a warning saying so.
+  seconds out instead of aborting the run, and logs a warning saying so; without
+  notification permission on iOS, scheduling fails instead of looking successful.
 - [`trip_form_screen_test.dart`](test/trip_form_screen_test.dart) — a double tap on
   *Save* adds the trip once and returns to the home shell; a failed reschedule still
   closes the form, and says the reminders weren't scheduled; *Back* is held while a

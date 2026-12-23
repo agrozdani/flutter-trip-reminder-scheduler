@@ -43,6 +43,8 @@ class FlutterNotificationGateway implements NotificationGateway {
     required String title,
     required String body,
   }) async {
+    await _checkPermission();
+
     // The engine only emits future instants, but one can come due while the
     // run is still going, and the plugin rejects a past date, which would abort
     // the rest of the run. So anything due within the next two seconds, or
@@ -78,6 +80,22 @@ class FlutterNotificationGateway implements NotificationGateway {
       title: title,
       body: body,
     );
+  }
+
+  /// Throws if iOS wouldn't take a notification. The plugin ignores iOS's "not
+  /// authorized" error, so without this a run would record reminders that were
+  /// never scheduled, and nothing would schedule them once the user allows
+  /// notifications. A failed run is owed again on the next resume.
+  Future<void> _checkPermission() async {
+    final ios = _plugin
+        .resolvePlatformSpecificImplementation<
+          IOSFlutterLocalNotificationsPlugin
+        >();
+    final permissions = await ios?.checkPermissions();
+    if (permissions == null) return;
+    if (!permissions.isEnabled && !permissions.isProvisionalEnabled) {
+      throw StateError('Notifications are not allowed for this app');
+    }
   }
 
   @override

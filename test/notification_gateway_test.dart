@@ -128,4 +128,35 @@ void main() {
       );
     },
   );
+
+  test('without notification permission on iOS, scheduling fails until it is '
+      'allowed', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    IOSFlutterLocalNotificationsPlugin.registerWith();
+    addTearDown(() {
+      debugDefaultTargetPlatformOverride = null;
+      AndroidFlutterLocalNotificationsPlugin.registerWith();
+    });
+    const channel = MethodChannel('dexterous.com/flutter/local_notifications');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    var allowed = false;
+    final scheduled = <MethodCall>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'checkPermissions') return {'isEnabled': allowed};
+      // As the plugin does: it succeeds whether or not iOS took the request.
+      if (call.method == 'zonedSchedule') scheduled.add(call);
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+    final now = DateTime.utc(2024, 1, 1);
+    final reminder = reminderAt(DateTime.utc(2024, 6, 12, 9));
+    await expectLater(scheduleAt(now, reminder), throwsStateError);
+    expect(scheduled, isEmpty);
+
+    allowed = true;
+    await scheduleAt(now, reminder);
+    expect(scheduled, hasLength(1));
+  });
 }
