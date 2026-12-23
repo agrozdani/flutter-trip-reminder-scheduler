@@ -434,8 +434,11 @@ count, and lifecycle changes. The log lives in memory only and goes with the pro
 
 ## Requirements & setup
 
-Toolchain: **Flutter 3.44 or newer** (Dart 3.12+); built and tested with Flutter 3.47 /
-Dart 3.13. Android Studio / SDK for Android; Xcode for iOS.
+Toolchain: **Flutter 3.50 or newer** (Dart 3.14+); built and tested with Flutter 3.50.4 /
+Dart 3.14.4. Android Studio / SDK for Android, with SDK Platform 37 installed
+(`flutter_local_notifications` 23 requires `compileSdk 37`); Xcode for iOS. The project
+builds with AGP 9.3.1 and Gradle 9.5.0, the oldest versions Flutter 3.50 accepts without
+a deprecation warning.
 
 ```bash
 flutter pub get
