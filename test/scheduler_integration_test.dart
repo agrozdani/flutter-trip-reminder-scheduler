@@ -135,42 +135,39 @@ void main() {
     },
   );
 
-  test(
-    'a new process hands the whole schedule back, then goes back to diffs',
-    () {
-      fakeAsync((async) {
-        final gateway = FakeNotificationGateway();
-        final store = InMemoryRegistryStore();
-        scheduleInEarlierProcess(async, gateway, store);
+  test('a new process hands the whole schedule back, then goes back to diffs', () {
+    fakeAsync((async) {
+      final gateway = FakeNotificationGateway();
+      final store = InMemoryRegistryStore();
+      scheduleInEarlierProcess(async, gateway, store);
 
-        // Relaunch minutes later. The registry is fresh and the gateway still
-        // lists all five as pending — exactly what Android's plugin reports after
-        // a force-stop has cleared the real alarms — so neither launch recovery
-        // nor the diff sees anything to do.
-        async.elapse(const Duration(minutes: 5));
-        final relaunched = build(gateway, store);
-        RescheduleTrigger? recovery = RescheduleTrigger.osCleared;
-        relaunched.recoverOnLaunch().then((t) => recovery = t);
-        async.elapse(const Duration(milliseconds: 300));
+      // Relaunch minutes later. The registry is fresh and the gateway still
+      // lists all five as pending — exactly what Android's plugin reports after
+      // a force-stop has cleared the real alarms — so neither launch recovery
+      // nor the diff sees anything to do.
+      async.elapse(const Duration(minutes: 5));
+      final relaunched = build(gateway, store);
+      RescheduleTrigger? recovery = RescheduleTrigger.osCleared;
+      relaunched.recoverOnLaunch().then((t) => recovery = t);
+      async.elapse(const Duration(milliseconds: 300));
 
-        expect(recovery, isNull, reason: 'nothing looked wrong');
-        expect(
-          gateway.scheduled.map((r) => r.id).toSet(),
-          store.current.ids.toSet(),
-          reason: 'the first run of a process re-asserts every reminder',
-        );
-        expect(gateway.scheduled, hasLength(5));
-        expect(gateway.cancelled, isEmpty);
+      expect(recovery, isNull, reason: 'nothing looked wrong');
+      expect(
+        gateway.scheduled.map((r) => r.id).toSet(),
+        store.current.ids.toSet(),
+        reason: 'the first run of a process re-asserts every reminder',
+      );
+      expect(gateway.scheduled, hasLength(5));
+      expect(gateway.cancelled, isEmpty);
 
-        // Once per process: the next run is an ordinary diff again.
-        gateway.scheduled.clear();
-        async.elapse(const Duration(seconds: 6)); // clear the dedup window
-        relaunched.request(RescheduleTrigger.appResume);
-        async.elapse(const Duration(milliseconds: 300));
-        expect(gateway.scheduled, isEmpty);
-      }, initialTime: initialTime);
-    },
-  );
+      // Once per process: the next run is an ordinary diff again.
+      gateway.scheduled.clear();
+      async.elapse(const Duration(seconds: 6)); // clear the dedup window
+      relaunched.request(RescheduleTrigger.appResume);
+      async.elapse(const Duration(milliseconds: 300));
+      expect(gateway.scheduled, isEmpty);
+    }, initialTime: initialTime);
+  });
 
   test('a process\'s first run still cancels what is no longer wanted', () {
     fakeAsync((async) {

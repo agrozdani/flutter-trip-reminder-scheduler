@@ -23,9 +23,8 @@ class _LogScreenState extends ConsumerState<LogScreen> {
       ClipboardData(text: buffer.export(minLevel: _minLevel)),
     );
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Log copied')));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Log copied')));
   }
 
   @override
