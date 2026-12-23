@@ -6,7 +6,8 @@ plugins {
 
 android {
     namespace = "com.example.trip_reminder_scheduler"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications 23 requires 37; Flutter 3.50 defaults to 36.
+    compileSdk = maxOf(37, flutter.compileSdkVersion)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

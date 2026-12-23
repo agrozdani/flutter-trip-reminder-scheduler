@@ -12,6 +12,9 @@ Open items for whoever works on this repo next. Remove an item once it's resolve
 - **Deleting a trip inside a same-minute group's spacing window cancels a sibling.** Trips A, B and C fire at :00, :05 and :10. Delete A at :03: B's offset drops to +0, which has passed, so the diff cancels B 2 s before it fires, and it doesn't fire that day. Any change to a group's members inside its window does the same (a live-location change that moves one out of the minute, for one). The window is 5 s per later member. A fix would keep a still-pending reminder whose new instant spacing alone moved into the past, at the cost of two reminders sharing an instant once.
 - **With a live location set, a day can fire twice, or be lost, when the home-zone date rolls over.** "Today" is the home-zone date, and only today uses the live zone. Home Auckland, destination United States, live zone London: on 12 June the 12th fires at 09:00 London (08:00Z). At 12:30Z the 13th has begun in Auckland, so the 12th is recomputed in New York (13:00Z), still ahead, and scheduled again. With other zones the recomputed instant has passed and the pending reminder is cancelled instead. Predates PR #6; deciding which zone a day keeps once it has passed is a design question.
 
+## Toolchain
+- **`android.newDsl=false` and `android.builtInKotlin=false` stop working in AGP 10.** AGP 9.3.1 warns about both. Flutter 3.50's app template still sets them, so they stay until Flutter's template drops them.
+
 ## Logging: open by decision
 - **The log lives in memory only.** It goes with the process, so the launch after a crash can't show what led up to it. A file sink would need `path_provider`; not added, to keep the dependencies as they are.
 - **Errors print twice on the console.** `installErrorLogging` keeps Flutter's own handlers, so a reported or uncaught error is printed by them and by `ConsoleLogSink`. The in-app log holds it once.

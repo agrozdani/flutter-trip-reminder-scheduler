@@ -18,21 +18,18 @@ void main() {
   });
 
   group('fall-back overlap — the wall time happens twice', () {
-    test(
-      'New York 2024-11-03 01:30 resolves to the standard-time occurrence',
-      () {
-        final loc = tz.getLocation('America/New_York');
-        final result = WallClock.toInstant(loc, 2024, 11, 3, 1, 30);
-        // 01:30 occurs at 05:30 UTC (EDT) then again at 06:30 UTC (EST). We pick
-        // the later, standard-time occurrence.
-        expect(result.toUtc(), DateTime.utc(2024, 11, 3, 6, 30));
-        expect(
-          result.timeZoneOffset,
-          const Duration(hours: -5),
-          reason: 'EST, the standard-time side',
-        );
-      },
-    );
+    test('New York 2024-11-03 01:30 resolves to the standard-time occurrence', () {
+      final loc = tz.getLocation('America/New_York');
+      final result = WallClock.toInstant(loc, 2024, 11, 3, 1, 30);
+      // 01:30 occurs at 05:30 UTC (EDT) then again at 06:30 UTC (EST). We pick
+      // the later, standard-time occurrence.
+      expect(result.toUtc(), DateTime.utc(2024, 11, 3, 6, 30));
+      expect(
+        result.timeZoneOffset,
+        const Duration(hours: -5),
+        reason: 'EST, the standard-time side',
+      );
+    });
   });
 
   group('direction-agnostic — southern hemisphere transitions', () {
@@ -68,13 +65,16 @@ void main() {
       expect(result.timeZoneOffset, const Duration(hours: 11));
     });
 
-    test('a genuinely ambiguous time takes the later (standard) occurrence', () {
-      final loc = tz.getLocation('Australia/Lord_Howe');
-      final result = WallClock.toInstant(loc, 2024, 4, 7, 1, 45);
-      // 01:45 occurs at 14:45 UTC (+11) then 15:15 UTC (+10:30); pick the later.
-      expect(result.toUtc(), DateTime.utc(2024, 4, 6, 15, 15));
-      expect(result.timeZoneOffset, const Duration(hours: 10, minutes: 30));
-    });
+    test(
+      'a genuinely ambiguous time takes the later (standard) occurrence',
+      () {
+        final loc = tz.getLocation('Australia/Lord_Howe');
+        final result = WallClock.toInstant(loc, 2024, 4, 7, 1, 45);
+        // 01:45 occurs at 14:45 UTC (+11) then 15:15 UTC (+10:30); pick the later.
+        expect(result.toUtc(), DateTime.utc(2024, 4, 6, 15, 15));
+        expect(result.timeZoneOffset, const Duration(hours: 10, minutes: 30));
+      },
+    );
   });
 
   group('multi-hour transition — Córdoba falls back two hours', () {
